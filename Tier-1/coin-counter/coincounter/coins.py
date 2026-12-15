@@ -24,6 +24,8 @@ class CoinType:
     diameter_mm: float
     look: str             # silver | gold | bimetal (gold centre inside a silver ring)
     note: str = ""
+    hole: bool = False    # round hole in the centre (25 piastres 1993)
+    design: str = ""      # optional photo of one face, used to tell same-size, same-colour coins apart
 
 
 DEFAULT_TABLE: List[CoinType] = [
@@ -35,9 +37,14 @@ DEFAULT_TABLE: List[CoinType] = [
 
 
 def load_table(path: str | Path) -> List[CoinType]:
-    """JSON: [{"name": "...", "value": 0.25, "diameter_mm": 21.0, "look": "silver"}, ...]"""
-    rows = json.loads(Path(path).read_text())
-    table = [CoinType(r["name"], float(r["value"]), float(r["diameter_mm"]), r.get("look", "silver"), r.get("note", ""))
+    """JSON: [{"name": "...", "value": 0.25, "diameter_mm": 21.0, "look": "silver"}, ...]
+
+    Optional keys: ``note``, ``hole`` (true/false) and ``design`` (image path, relative to the JSON file).
+    """
+    path = Path(path)
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    table = [CoinType(r["name"], float(r["value"]), float(r["diameter_mm"]), r.get("look", "silver"), r.get("note", ""),
+                      bool(r.get("hole", False)), str(path.parent / r["design"]) if r.get("design") else "")
              for r in rows]
     for t in table:
         if t.look not in LOOKS:

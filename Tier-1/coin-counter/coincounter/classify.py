@@ -15,6 +15,7 @@ import numpy as np
 
 from .coins import CoinType
 from .config import Config
+from .design import recognise
 from .detect import Circle
 
 
@@ -31,6 +32,9 @@ class Coin:
     flags: List[str] = field(default_factory=list)
     yellow_ring: float = 0.0
     yellow_centre: float = 0.0
+    has_hole: bool = False
+    design: Optional[str] = None        # name of the coin type whose design was recognised
+    design_inliers: int = 0
 
     @property
     def value(self) -> float:
@@ -78,6 +82,21 @@ def measure_looks(image: np.ndarray, circles: Sequence[Circle], cfg: Config,
     return np.array(ring), np.array(centre)
 
 
+def has_hole(image_lab: np.ndarray, c: Circle, cfg: Config) -> bool:
+    """True if the centre of the coin looks like the paper around it rather than like the coin."""
+    centre = _disk_stat(image_lab, c, 0.0, 0.15)
+    metal = _disk_stat(image_lab, c, 0.45, 0.85)
+    x, y, r = int(c.x), int(c.y), c.r
+    around = [image_lab[int(y + 1.25 * r * np.sin(a)), int(x + 1.25 * r * np.cos(a))]
+              for a in np.linspace(0, 2 * np.pi, 48, endpoint=False)
+              if 0 <= y + 1.25 * r * np.sin(a) < image_lab.shape[0] and 0 <= x + 1.25 * r * np.cos(a) < image_lab.shape[1]]
+    if len(around) < 12:
+        return False
+    paper = np.median(around, axis=0)
+    contrast = float(np.linalg.norm(metal - paper))
+    return contrast > 8.0 and float(np.linalg.norm(centre - paper)) < cfg.hole_match * contrast
+
+
 def gold_threshold(ring: np.ndarray, centre: np.ndarray, cfg: Config) -> float:
     """Split 'yellow' from 'grey' metal: 2-means on all measurements when the two groups are clearly apart."""
     vals = np.concatenate([ring, centre])
@@ -101,10 +120,15 @@ def look_of(ring_y: float, centre_y: float, thr: float, cfg: Config) -> str:
 
 
 # ---------------------------------------------------------------- the rule ---
-def score_candidates(diameter_mm: float, look: Optional[str], table: Sequence[CoinType], cfg: Config) -> np.ndarray:
+def score_candidates(diameter_mm: float, look: Optional[str], table: Sequence[CoinType], cfg: Config,
+                     hole: Optional[bool] = None, design: Optional[CoinType] = None) -> np.ndarray:
     s = np.array([-0.5 * ((diameter_mm - t.diameter_mm) / cfg.size_sigma_mm) ** 2 for t in table])
     if cfg.use_color and look is not None:
         s = s + np.array([0.0 if t.look == look else -cfg.color_penalty for t in table])
+    if hole is not None:
+        s = s + np.array([0.0 if t.hole == hole else -cfg.hole_penalty for t in table])
+    if design is not None:
+        s = s + np.array([cfg.design_bonus if t == design else 0.0 for t in table])
     return s
 
 
@@ -114,12 +138,15 @@ def classify(circles: Sequence[Circle], image: np.ndarray, px_per_mm: float, tab
         return []
     ring, centre = measure_looks(image, circles, cfg, exclude) if cfg.use_color else (np.zeros(len(circles)),) * 2
     thr = gold_threshold(ring, centre, cfg)
+    lab = _lab(image) if any(t.hole for t in table) else None
     coins: List[Coin] = []
     for c, ry, cy in zip(circles, ring, centre):
         d = 2 * c.r / px_per_mm
         look = look_of(ry, cy, thr, cfg) if cfg.use_color else None
         size_scores = score_candidates(d, None, table, cfg)
-        full = score_candidates(d, look, table, cfg)
+        hole = has_hole(lab, c, cfg) if lab is not None else None
+        design, inliers = recognise(image, c, table, cfg)
+        full = score_candidates(d, look, table, cfg, hole, design)
         nearest = float(min(abs(d - t.diameter_mm) for t in table))
         post = np.exp(full - full.max())
         post /= post.sum()
@@ -137,9 +164,10 @@ def classify(circles: Sequence[Circle], image: np.ndarray, px_per_mm: float, tab
             if post[best] < 0.75:
                 flags.append("ambiguous")
             if kind.value != size_best.value or kind.name != size_best.name:
-                flags.append("colour decided")
+                flags.append("hole decided" if kind.hole else "design decided" if design is kind else "colour decided")
         if c.support < 0.7:
             flags.append("weak edge")
         coins.append(Coin(c.x, c.y, c.r, d, look, kind, float(post[best]) if kind else 0.0,
-                          size_best if nearest <= cfg.unknown_mm else None, flags, float(ry), float(cy)))
+                          size_best if nearest <= cfg.unknown_mm else None, flags, float(ry), float(cy),
+                          bool(hole), design.name if design else None, inliers))
     return coins

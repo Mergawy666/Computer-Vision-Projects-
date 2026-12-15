@@ -19,6 +19,10 @@ class Config:
     # --- radius refinement ---------------------------------------------------------
     refine_angles: int = 96
     min_edge_support: float = 0.55    # fraction of angles needed to accept a circle
+    weak_rim_support: float = 0.80    # below this support the rim fit is retried on the outermost edge ...
+    weak_rim_rms: float = 0.016       # ... and also above this residual (fraction of the radius)
+    faint_edge: float = 1.1           # retry: smallest edge strength (grey levels per quarter pixel) that still counts
+    outer_edge_frac: float = 0.50     # retry: outermost edge with at least this fraction of the ray's strongest edge
     # --- classification ----------------------------------------------------------------
     size_sigma_mm: float = 0.7        # expected diameter measurement noise
     color_penalty: float = 3.0        # log-likelihood penalty for a colour that does not match the denomination
@@ -27,3 +31,8 @@ class Config:
     bg_white_balance: bool = True     # measure colours relative to the (plain) background
     bimetal_diff: float = 8.0         # centre-vs-ring yellowness difference that means "bimetal"
     gold_threshold: float = 14.0      # fallback yellowness threshold (gold vs silver)
+    # --- hole / design checks (only used when the coin table asks for them) -----------------
+    hole_match: float = 0.35          # centre is a hole if it is this much closer to the paper than the metal is
+    hole_penalty: float = 8.0         # log-likelihood penalty for a hole that should (not) be there
+    design_min_inliers: int = 12      # SIFT matches that must agree on one rotation to recognise a design
+    design_bonus: float = 4.0         # log-likelihood bonus for the recognised design

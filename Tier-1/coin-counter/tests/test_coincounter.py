@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -9,7 +10,8 @@ from coincounter import CalibrationError, CoinCounter, Config, DEFAULT_TABLE, lo
 from coincounter.calibrate import find_reference
 from coincounter.classify import gold_threshold, look_of, score_candidates
 from coincounter.cli import main as cli_main
-from coincounter.detect import detect_circles, refine
+from coincounter.design import SIZE, recognise
+from coincounter.detect import Circle, detect_circles, refine
 from coincounter.synthetic import Scene, make_scene
 from coincounter.viz import annotate
 
@@ -164,3 +166,42 @@ def test_cli_roundtrip(tmp_path):
     blank = tmp_path / "blank.jpg"
     cv2.imwrite(str(blank), np.full((500, 700, 3), 230, np.uint8))
     assert cli_main([str(blank)]) == 1                                  # no reference -> clear failure
+
+
+# --------------------------------------------------------- real photos ---
+ROOT = Path(__file__).resolve().parents[1]
+EXTENDED = ROOT / "data/coin_tables/egypt_extended.json"
+REAL_TRUTH = {"2 piastres (Farouk)": 1, "5 piastres (1972)": 1, "5 piastres (2004)": 1, "10 piastres (1984)": 1,
+              "20 piastres (1984)": 1, "25 piastres (1993, holed)": 1, "50 piastres": 1}
+
+
+def real(name, ppm=None, table=None):
+    return CoinCounter(CFG, table or load_table(EXTENDED)).count(cv2.imread(str(ROOT / f"data/samples/{name}.jpg")), px_per_mm=ppm)
+
+
+@pytest.mark.parametrize("name,ppm", [("real_coins_card_01", None), ("real_coins_card_02", None), ("real_coins_nocard", 5.8)])
+def test_real_photos_every_coin_is_recognised(name, ppm):
+    res = real(name, ppm)
+    assert res.counts == REAL_TRUTH
+    assert res.total == pytest.approx(1.17)
+    # the bright silver coin is the hard rim: without the outermost-edge retry it measures 17.1 mm on card_01
+    farouk = next(c for c in res.coins if c.kind.name == "2 piastres (Farouk)")
+    assert farouk.diameter_mm == pytest.approx(19.0, abs=0.6)
+
+
+def test_same_size_same_colour_coins_are_flagged_when_no_design_is_available():
+    table = [replace(t, design="") for t in load_table(EXTENDED)]
+    res = real("real_coins_card_01", table=table)
+    twins = [c for c in res.coins if c.kind.name in ("5 piastres (1972)", "10 piastres (1984)")]
+    assert len(twins) == 2 and all("ambiguous" in c.flags for c in twins)
+
+
+def test_design_is_recognised_at_any_rotation_and_never_confused():
+    table = [t for t in load_table(EXTENDED) if t.design]
+    for t in table:
+        face = cv2.imread(t.design)
+        turned = cv2.warpAffine(face, cv2.getRotationMatrix2D((SIZE / 2, SIZE / 2), 143, 1), (SIZE, SIZE), borderMode=cv2.BORDER_REPLICATE)
+        kind, _ = recognise(turned, Circle(SIZE / 2, SIZE / 2, SIZE / 2), table, CFG)
+        assert kind == t
+    blank = np.full((SIZE, SIZE, 3), 150, np.uint8)
+    assert recognise(blank, Circle(SIZE / 2, SIZE / 2, SIZE / 2), table, CFG)[0] is None

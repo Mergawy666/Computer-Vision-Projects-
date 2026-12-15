@@ -14,6 +14,12 @@ PALETTE = {                      # BGR
     "50 piastres": (30, 140, 240),
     "1 pound": (60, 190, 60),
     "50 piastres (2005 issue)": (30, 100, 200),
+    "2 piastres (Farouk)": (230, 230, 120),
+    "5 piastres (1972)": (220, 90, 160),
+    "5 piastres (2004)": (60, 220, 240),
+    "10 piastres (1984)": (200, 130, 60),
+    "20 piastres (1984)": (120, 200, 120),
+    "25 piastres (1993, holed)": (120, 90, 240),
 }
 UNKNOWN = (60, 60, 230)
 

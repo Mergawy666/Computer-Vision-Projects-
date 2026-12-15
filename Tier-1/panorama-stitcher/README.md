@@ -2,11 +2,41 @@
 
 Stitch a series of overlapping photos of a landmark (or your campus) into one wide panorama — **any number of photos, in any order**. Built with OpenCV and NumPy only: SIFT/ORB features, ratio test, RANSAC homographies, inverse warping, exposure compensation and multi-band blending.
 
-![build-up](results/buildup.gif)
+![Real 3-photo panorama: apartment building and parking courtyard at dusk](results/real_panorama_3img.jpg)
 
-![panorama](results/panorama.jpg)
+**A real panorama from 3 hand-held phone photos**, taken at dusk from right to left. The stitcher recovered the left-to-right order on its own, aligned the photos, and evened out the different exposure and colour cast of each shot. Output: 2891 × 2401 px in about 5 s on 2 CPU cores.
 
-> ⚠️ **About the data in this repo.** The photos in `data/samples/` and every number below come from a built-in *synthetic* photo generator (`stitcher/synthetic.py`): a procedurally painted desert-landmark scene photographed by a virtual hand-held camera (rotation jitter, exposure changes, vignetting, noise). It gives **exact ground truth**, which is what makes the accuracy figures measurable. **Run it on your own photo series** (see [Using your own photos](#using-your-own-photos)) and add that panorama to this README — a real landmark is what makes the repo shine.
+## Real-photo example
+
+| Plain paste (left) vs gain compensation + multi-band blending (right) |
+|---|
+| ![before and after](results/real_before_after.jpg) |
+
+Dusk is a hard case: the phone chose a different exposure and white balance for every shot, so a plain paste shows clear vertical steps in the sky.
+
+| Link (left to right) | Ratio-test matches | RANSAC inliers |
+|---|---|---|
+| photo 1 – photo 2 | 817 | 744 (91%) |
+| photo 2 – photo 3 | 1132 | 1020 (90%) |
+
+<details>
+<summary><b>Keypoint matches</b> (green = inliers, red = rejected by RANSAC; a random 120 per pair are drawn)</summary>
+
+![keypoint matches](results/real_matches.jpg)
+
+</details>
+
+**Settings tuned on these photos**
+
+| Setting | Before | Now | Effect on this series |
+|---|---|---|---|
+| `max_input_dim` | 1280 | 2400 | 1541 × 1274 → 2891 × 2401 px output |
+| `bands` | 5 | 7 | brightness step left at the seams, at 2400 px: 3.4 → 1.9 grey levels (of 255) |
+| `ransac_thresh` | 3 px | 3 px, scaled up for photos over 1280 px | 90th-percentile match error at 2400 px: 7.1 → 4.8 px and 4.6 → 3.4 px |
+
+SIFT, the 0.75 ratio test and gain compensation were tested against alternatives and kept. Gain compensation halves the colour mismatch between photos along the seams (9.8 → 5.1 grey levels).
+
+Regenerate the three figures with `python scripts/make_real_demo.py photo1.jpg photo2.jpg photo3.jpg`. The original photos are not included in the repo.
 
 ## What it does
 
@@ -17,6 +47,14 @@ Stitch a series of overlapping photos of a landmark (or your campus) into one wi
 - **Seamless blending:** exposure (gain) compensation + Burt–Adelson multi-band blending (feather and no-blend modes included for comparison).
 - **Clean crop:** largest all-valid rectangle, no black borders.
 - **From-scratch RANSAC:** `--ransac numpy` uses a hand-written normalised DLT + RANSAC instead of OpenCV's.
+
+## Synthetic example
+
+![build-up](results/buildup.gif)
+
+![panorama](results/panorama.jpg)
+
+> ⚠️ **About the sample data.** The photos in `data/samples/`, the figures from here on and the accuracy table below come from a built-in *synthetic* photo generator (`stitcher/synthetic.py`): a procedurally painted desert-landmark scene photographed by a virtual hand-held camera (rotation jitter, exposure changes, vignetting, noise). It gives **exact ground truth**, which is what makes the accuracy figures measurable.
 
 ## Pipeline
 
@@ -96,7 +134,7 @@ Reproduce with `python scripts/evaluate.py` (≈2 min).
 ## Installation
 
 ```bash
-git clone https://github.com/<your-username>/panorama-stitcher.git
+git clone https://github.com/Mergawy666/panorama-stitcher.git
 cd panorama-stitcher
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -123,7 +161,7 @@ python -m stitcher a.jpg b.jpg c.jpg d.jpg -o output/pano.jpg
 | `--ransac opencv\|numpy` | OpenCV's RANSAC or the from-scratch one |
 | `--crop inner\|bbox\|none` | remove black borders / keep the full canvas |
 | `--no-gain` | turn off exposure compensation |
-| `--max-dim N` | resize photos so the longest side is N px (default 1280) |
+| `--max-dim N` | resize photos so the longest side is N px (default 2400; use 1280 for faster runs) |
 | `--debug DIR` | save match images, the image graph and the seam map |
 
 Python:
@@ -142,7 +180,7 @@ print(res.order, res.projection, res.focal)     # left-to-right order, "cylindri
 
 1. **Shoot** from one spot, rotating on the spot (not walking sideways), holding the phone the same way every time, with **30–40% overlap**. Lock exposure and white balance if your camera allows it. 4–8 photos is a good first series.
 2. **Run** `python -m stitcher your_photos/ -o output/panorama.jpg --debug output/debug` and open `debug/graph.jpg` to check the recovered order and links.
-3. **Add** your panorama and the graph image to `results/` and this README. Do the campus and a landmark; a real wide shot is the most convincing demo.
+3. **Make the figures** for a README with `python scripts/make_real_demo.py your_photos/*.jpg`. It overwrites the `results/real_*.jpg` files.
 
 ## Project structure
 
@@ -160,8 +198,8 @@ stitcher/
 ├── viz.py          # match / graph / seam images
 ├── cli.py          # command line
 └── synthetic.py    # photo-series generator with exact ground truth
-scripts/            # evaluate.py, make_demo.py
-tests/              # 22 pytest tests
+scripts/            # evaluate.py, make_demo.py (synthetic figures), make_real_demo.py (real-photo figures)
+tests/              # 23 pytest tests
 ```
 
 ## Tests
@@ -171,7 +209,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Covered: DLT and RANSAC accuracy (with 40% outliers, against OpenCV), ratio test, pair-acceptance rule, graph / spanning tree / reference / homography chaining, focal-length recovery, projection round-trips, gain compensation, blenders (range, coverage, smoothness), crop geometry, and end-to-end runs (shuffled order, unrelated photo, planar vs cylindrical, ORB, numpy RANSAC, no-overlap error, CLI).
+Covered: DLT and RANSAC accuracy (with 40% outliers, against OpenCV), ratio test, RANSAC threshold scaling, pair-acceptance rule, graph / spanning tree / reference / homography chaining, focal-length recovery, projection round-trips, gain compensation, blenders (range, coverage, smoothness), crop geometry, and end-to-end runs (shuffled order, unrelated photo, planar vs cylindrical, ORB, numpy RANSAC, no-overlap error, CLI).
 
 ## Limitations
 
@@ -179,11 +217,12 @@ Covered: DLT and RANSAC accuracy (with 40% outliers, against OpenCV), ratio test
 - **One camera, one zoom** for the whole series.
 - **No lens-distortion correction and no bundle adjustment:** errors can slowly accumulate over very long series.
 - **Moving objects** (people, cars) can ghost in overlaps.
-- Validated on synthetic photos here; real photos will expose more (lighting changes, repetitive textures, lens distortion).
+- Accuracy is measured on synthetic photos only; the real example has no ground truth and is one 3-photo series. Other real photos may expose more (repetitive textures, lens distortion).
 
 ## Roadmap
 
-- [ ] Add your own landmark and campus panoramas to the README
+- [x] Real-photo panorama in the README (3 photos, dusk)
+- [ ] Add landmark and campus panoramas
 - [ ] Bundle adjustment of all rotations and the focal length
 - [ ] Seam finding with graph cuts to avoid moving objects
 - [ ] Spherical projection for full 360° panoramas

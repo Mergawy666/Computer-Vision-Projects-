@@ -1,0 +1,12 @@
+[
+  {"name": "25 piastres", "value": 0.25, "diameter_mm": 21.0, "look": "silver", "note": "nickel-plated steel, 2008-"},
+  {"name": "50 piastres", "value": 0.5, "diameter_mm": 23.0, "look": "gold", "note": "Cleopatra, brass-plated steel, 2007- (KM 942.2)", "design": "designs/50pt_cleopatra.jpg"},
+  {"name": "1 pound", "value": 1, "diameter_mm": 25.0, "look": "bimetal", "note": "brass-plated centre in nickel-plated ring, 2005-"},
+  {"name": "50 piastres (2005 issue)", "value": 0.5, "diameter_mm": 25.0, "look": "gold", "note": "brass (KM 942.1)"},
+  {"name": "2 piastres (Farouk)", "value": 0.02, "diameter_mm": 19.0, "look": "silver", "note": "silver .833, 1937-1942 (KM 365)", "design": "designs/2pt_farouk.jpg"},
+  {"name": "5 piastres (1972)", "value": 0.05, "diameter_mm": 25.0, "look": "silver", "note": "copper-nickel, Hawk of Quraish (KM A428)", "design": "designs/5pt_1972.jpg"},
+  {"name": "5 piastres (2004)", "value": 0.05, "diameter_mm": 18.0, "look": "gold", "note": "brass (KM 941)", "design": "designs/5pt_2004.jpg"},
+  {"name": "10 piastres (1984)", "value": 0.1, "diameter_mm": 25.0, "look": "silver", "note": "copper-nickel, Muhammad Ali Mosque (KM 556)", "design": "designs/10pt_1984.jpg"},
+  {"name": "20 piastres (1984)", "value": 0.2, "diameter_mm": 27.0, "look": "silver", "note": "copper-nickel (KM 557)", "design": "designs/20pt_1984.jpg"},
+  {"name": "25 piastres (1993, holed)", "value": 0.25, "diameter_mm": 25.0, "look": "silver", "note": "copper-nickel (KM 734)", "hole": true, "design": "designs/25pt_1993.jpg"}
+]

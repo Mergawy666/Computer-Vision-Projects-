@@ -10,9 +10,9 @@ from stitcher.camera import (CylindricalProjector, PlanarProjector, K_matrix, es
                              nearest_rotation)
 from stitcher.cli import main as cli_main
 from stitcher.crop import crop, largest_inner_rectangle
-from stitcher.features import detect, match
+from stitcher.features import Features, detect, match
 from stitcher.graph import (Edge, choose_reference, is_valid, largest_component, match_all,
-                            max_spanning_tree, traverse)
+                            max_spanning_tree, scaled_thresh, traverse)
 from stitcher.homography import dlt, find_homography, project, ransac_homography
 from stitcher.synthetic import make_scene, make_series
 from stitcher.warp import Patch
@@ -93,6 +93,12 @@ def test_pair_acceptance_rule():
     assert is_valid(100, 120, CFG)
     assert not is_valid(8, 20, CFG)            # too few inliers
     assert not is_valid(30, 400, CFG)          # many matches, few inliers -> chance alignment
+
+
+def test_ransac_threshold_scales_only_for_large_photos():
+    f = lambda w, h: Features(np.zeros((0, 2), np.float32), np.zeros((0, 128), np.float32), (w, h))
+    assert scaled_thresh(f(960, 720), f(960, 720), CFG) == CFG.ransac_thresh
+    assert scaled_thresh(f(1920, 2560), f(1920, 2560), CFG) == pytest.approx(2 * CFG.ransac_thresh)
 
 
 # ---------------------------------------------------------------- graph ---

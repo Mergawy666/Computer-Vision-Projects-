@@ -11,7 +11,7 @@ graph, and from that graph we recover
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import combinations
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -38,11 +38,20 @@ class Edge:
         return self.inliers / max(self.matches, 1)
 
 
+THRESH_BASE_DIM = 1280     # Config.ransac_thresh is meant for photos up to this size
+
+
+def scaled_thresh(fi: Features, fj: Features, cfg: Config) -> float:
+    """RANSAC threshold in pixels of these photos: the same angle of view spans more pixels in larger ones."""
+    return cfg.ransac_thresh * max(1.0, max(*fi.size, *fj.size) / THRESH_BASE_DIM)
+
+
 def match_pair(fi: Features, fj: Features, cfg: Config):
     """Return an Edge-like tuple (H, inliers, n_matches, ia, ib, mask) for photos i, j."""
     ia, ib = match(fi, fj, cfg)
     if len(ia) < 4:
         return None, 0, len(ia), ia, ib, np.zeros(len(ia), bool)
+    cfg = replace(cfg, ransac_thresh=scaled_thresh(fi, fj, cfg))
     H, mask = find_homography(fj.pts[ib], fi.pts[ia], cfg)       # j -> i
     return H, int(mask.sum()), len(ia), ia, ib, mask
 

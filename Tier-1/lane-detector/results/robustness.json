@@ -1,0 +1,98 @@
+[
+  {
+    "scenario": "day_clear",
+    "frames": 150,
+    "raw_both_lanes_%": 99.33333333333333,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.484220210220439,
+    "right_lane_err_px": 3.9060044673078944,
+    "offset_err_m": 0.022769656430548083,
+    "warning_agreement_%": 94.0,
+    "night_mode_%": 0.0,
+    "detector_ms_per_frame": 3.804001540001233
+  },
+  {
+    "scenario": "day_curve",
+    "frames": 150,
+    "raw_both_lanes_%": 99.33333333333333,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.7519100546205104,
+    "right_lane_err_px": 4.818428800467344,
+    "offset_err_m": 0.03601895624819887,
+    "warning_agreement_%": 90.66666666666666,
+    "night_mode_%": 0.0,
+    "detector_ms_per_frame": 3.797226833333601
+  },
+  {
+    "scenario": "day_shadows",
+    "frames": 150,
+    "raw_both_lanes_%": 94.66666666666667,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.972556885340506,
+    "right_lane_err_px": 3.907199664982875,
+    "offset_err_m": 0.023623823368179753,
+    "warning_agreement_%": 93.33333333333333,
+    "night_mode_%": 0.0,
+    "detector_ms_per_frame": 3.825701586671736
+  },
+  {
+    "scenario": "day_clutter",
+    "frames": 150,
+    "raw_both_lanes_%": 92.66666666666667,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.8242213387533868,
+    "right_lane_err_px": 3.978853843243253,
+    "offset_err_m": 0.023052669965072745,
+    "warning_agreement_%": 92.66666666666666,
+    "night_mode_%": 0.0,
+    "detector_ms_per_frame": 3.9104798266718412
+  },
+  {
+    "scenario": "day_worn_paint",
+    "frames": 150,
+    "raw_both_lanes_%": 87.33333333333333,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.4501048248335002,
+    "right_lane_err_px": 5.477367116102586,
+    "offset_err_m": 0.02968830858187896,
+    "warning_agreement_%": 90.66666666666666,
+    "night_mode_%": 0.0,
+    "detector_ms_per_frame": 3.8443996066644104
+  },
+  {
+    "scenario": "night_clear",
+    "frames": 150,
+    "raw_both_lanes_%": 99.33333333333333,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.809943109297874,
+    "right_lane_err_px": 3.2755047296219275,
+    "offset_err_m": 0.02126025817897045,
+    "warning_agreement_%": 96.66666666666667,
+    "night_mode_%": 100.0,
+    "detector_ms_per_frame": 6.267395680000239
+  },
+  {
+    "scenario": "night_glare",
+    "frames": 150,
+    "raw_both_lanes_%": 63.333333333333336,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.40264199194467,
+    "right_lane_err_px": 10.405712450753853,
+    "offset_err_m": 0.04722544873088155,
+    "warning_agreement_%": 78.66666666666666,
+    "night_mode_%": 100.0,
+    "detector_ms_per_frame": 7.748405733334494
+  },
+  {
+    "scenario": "night_curve_worn",
+    "frames": 150,
+    "raw_both_lanes_%": 97.33333333333333,
+    "tracked_both_lanes_%": 100.0,
+    "left_lane_err_px": 3.2856090950096615,
+    "right_lane_err_px": 8.862496521518088,
+    "offset_err_m": 0.027590469183521076,
+    "warning_agreement_%": 97.33333333333334,
+    "night_mode_%": 100.0,
+    "detector_ms_per_frame": 7.675895600002605
+  }
+]

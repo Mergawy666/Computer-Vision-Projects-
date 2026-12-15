@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+output/
+# your own footage stays local; commit only small clips
+data/private/
+.DS_Store

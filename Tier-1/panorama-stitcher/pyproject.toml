@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stitcher"
+version = "1.0.0"
+description = "N-image panorama stitching with classical CV (SIFT/ORB, RANSAC homography, cylindrical projection, multi-band blending)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["opencv-python>=4.8", "numpy>=1.24", "Pillow>=10.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+stitcher = "stitcher.cli:main"
+
+[tool.setuptools]
+packages = ["stitcher"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

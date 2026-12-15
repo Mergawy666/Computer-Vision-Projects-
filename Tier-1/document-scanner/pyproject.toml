@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docscan"
+version = "1.0.0"
+description = "Classical computer-vision document & ID scanner (Canny, contours, homography, adaptive threshold)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["opencv-python>=4.8", "numpy>=1.24", "Pillow>=10.0"]
+
+[project.optional-dependencies]
+ocr = ["pytesseract>=0.3.10", "pypdf>=4.0"]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+docscan = "docscan.cli:main"
+
+[tool.setuptools]
+packages = ["docscan"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

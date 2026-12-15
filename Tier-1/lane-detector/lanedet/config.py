@@ -13,6 +13,12 @@ from typing import Tuple
 # top-right, bottom-right.
 DEFAULT_ROI: Tuple[Tuple[float, float], ...] = ((0.04, 0.95), (0.40, 0.64), (0.60, 0.64), (0.96, 0.95))
 
+# ROI for the real 1920x1080 highway clip. The horizon sits at ~40% of the height
+# (the synthetic camera has it much lower), so the trapezoid starts higher and is
+# narrower: wide enough for the double yellow line and the white edge line, but
+# without the oncoming lane's white line, the grass or the gravel shoulder.
+REAL_ROI: Tuple[Tuple[float, float], ...] = ((0.19, 0.96), (0.40, 0.50), (0.53, 0.50), (0.82, 0.96))
+
 
 @dataclass
 class Config:
@@ -63,3 +69,20 @@ class Config:
     clear_offset_m: float = 0.35      # hysteresis: warning clears below this
     warn_frames: int = 3              # consecutive frames needed before warning fires
     camera_offset_px: float = 0.0     # camera mounting error (+ = camera right of car centre)
+
+
+# Overrides tuned on real dashcam footage (daylight, 1080p, yellow left / white right).
+# Everything not listed keeps the default above. Use with `--preset real` or
+# `Config(**REAL_DASHCAM)`.
+REAL_DASHCAM = dict(
+    roi=REAL_ROI,
+    canny_low=20,              # yellow paint on grey asphalt is a weak step in grayscale:
+    canny_high=60,             # at 50/150 most of its edges vanish, only white paint survives
+    hough_threshold=30,        # a little stricter, to offset the extra edges from the lower Canny
+    min_line_len_frac=0.04,    # short enough for a single distant yellow dash
+    max_line_gap_frac=0.04,
+    paint_relative=0.25,       # yellow is far dimmer than white; 0.5 rejected it next to the white line
+    alpha=0.20,                # steadier overlay while only dashes are visible
+)
+
+PRESETS = {"default": {}, "real": REAL_DASHCAM}

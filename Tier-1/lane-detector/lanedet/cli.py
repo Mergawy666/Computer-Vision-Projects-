@@ -10,7 +10,7 @@ from pathlib import Path
 
 import cv2
 
-from .config import DEFAULT_ROI, Config
+from .config import PRESETS, Config
 from .explain import montage, stage_panels
 from .overlay import draw_roi, render
 from .pipeline import LaneDetector
@@ -35,8 +35,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pip", action="store_true", help="show the edge / Hough view in a corner")
     p.add_argument("--show", action="store_true", help="live preview window (needs a display)")
     p.add_argument("--max-frames", type=int)
-    p.add_argument("--roi", type=parse_roi, default=DEFAULT_ROI,
-                   help='ROI trapezoid as "BLx,BLy TLx,TLy TRx,TRy BRx,BRy" fractions')
+    p.add_argument("--preset", choices=sorted(PRESETS), default="default",
+                   help="parameter set from config.py: 'default' (synthetic clips) or 'real' (real dashcam footage)")
+    p.add_argument("--roi", type=parse_roi,
+                   help='ROI trapezoid as "BLx,BLy TLx,TLy TRx,TRy BRx,BRy" fractions (overrides the preset)')
     p.add_argument("--roi-preview", action="store_true", help="save the first frame with the ROI drawn, then exit")
     p.add_argument("--explain", metavar="IMG", help="save a stage-by-stage audit image of the first frame")
     p.add_argument("--warn-m", type=float, default=Config.warn_offset_m, help="warning threshold (metres)")
@@ -65,7 +67,10 @@ def main(argv=None) -> int:
         log.error("Input not found: %s", src)
         return 2
 
-    cfg = replace(Config(), roi=args.roi, warn_offset_m=args.warn_m,
+    cfg = Config(**PRESETS[args.preset])
+    if args.roi:
+        cfg = replace(cfg, roi=args.roi)
+    cfg = replace(cfg, warn_offset_m=args.warn_m,
                   clear_offset_m=min(Config.clear_offset_m, args.warn_m * 0.7),
                   lane_width_m=args.lane_width_m, camera_offset_px=args.camera_offset_px)
 

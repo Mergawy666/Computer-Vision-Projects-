@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from lanedet import Config, LaneDetector
+from lanedet.config import REAL_DASHCAM
 from lanedet.departure import DepartureMonitor, WarningState
 from lanedet.lines import (fit_lane, keep_painted, paint_response, plausible_pair,
                            select_line, split_left_right)
@@ -161,6 +162,22 @@ def test_blank_frame_gives_searching_not_crash():
     assert res.departure.status == "SEARCHING"
 
 
+# --------------------------------------------------------- real-footage preset ---
+def test_real_preset_tracks_dim_yellow_dashes_the_default_misses():
+    """Yellow paint on grey asphalt: a weak grayscale step next to a strong white line."""
+    h, w = 1080, 1920
+    img = np.full((h, w, 3), (88, 84, 84), np.uint8)
+    for t0 in (0.15, 0.45, 0.75):                       # yellow dashes along (800,540) -> (500,1037)
+        a, b = [(int(800 - 300 * t), int(540 + 497 * t)) for t in (t0, t0 + 0.15)]
+        cv2.line(img, a, b, (45, 125, 185), 16, cv2.LINE_AA)
+    cv2.line(img, (970, 540), (1470, 1037), (205, 205, 205), 16, cv2.LINE_AA)
+
+    assert LaneDetector().process(img).left is None
+    res = LaneDetector(Config(**REAL_DASHCAM)).process(img)
+    assert res.left[0] == pytest.approx(500, abs=12)
+    assert res.right[0] == pytest.approx(1470, abs=12)
+
+
 # ------------------------------------------------------------- video + cli ---
 def test_process_video_roundtrip(tmp_path):
     src = write_video(tmp_path / "in.mp4", Scene(width=640, height=360), 45)
@@ -178,4 +195,6 @@ def test_cli_end_to_end(tmp_path):
     src = write_video(tmp_path / "in.mp4", Scene(width=640, height=360), 30)
     assert main([str(src), "-o", str(tmp_path / "o.mp4"), "--explain", str(tmp_path / "audit.jpg")]) == 0
     assert (tmp_path / "o.mp4").exists() and (tmp_path / "audit.jpg").exists()
+    assert main([str(src), "--preset", "real", "--roi-preview", "-o", str(tmp_path / "roi.jpg")]) == 0
+    assert (tmp_path / "roi.jpg").exists()
     assert main([str(tmp_path / "missing.mp4")]) == 2

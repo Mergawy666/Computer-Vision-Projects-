@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 
 
@@ -26,6 +27,24 @@ def polygon_area(pts: np.ndarray) -> float:
     pts = np.asarray(pts, dtype="float64").reshape(-1, 2)
     x, y = pts[:, 0], pts[:, 1]
     return 0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))
+
+
+def inset_quad(pts: np.ndarray, frac: float) -> np.ndarray:
+    """Move every side of an ordered quad inwards by ``frac`` of the page.
+
+    Done in page space, through the homography, so the trim is even in the
+    flattened scan even when the photo has strong perspective.
+    """
+    pts = np.asarray(pts, dtype="float32").reshape(4, 2)
+    if frac <= 0:
+        return pts
+    edges = np.linalg.norm(np.roll(pts, -1, axis=0) - pts, axis=1)
+    w, h = max(edges[0], edges[2]), max(edges[1], edges[3])
+    d = frac * min(w, h)
+    page = np.array([[0, 0], [w, 0], [w, h], [0, h]], dtype="float32")
+    inner = np.array([[d, d], [w - d, d], [w - d, h - d], [d, h - d]], dtype="float32")
+    H = cv2.getPerspectiveTransform(page, pts)
+    return cv2.perspectiveTransform(inner[None], H)[0]
 
 
 def line_intersection(l1, l2):

@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 import cv2
 import numpy as np
+
+from . import config
 
 MODES = ("color", "gray", "bw")
 
@@ -16,7 +20,21 @@ def remove_shadows(gray: np.ndarray) -> np.ndarray:
     return cv2.divide(gray, bg, scale=255)
 
 
-def enhance(image: np.ndarray, mode: str = "bw", block_size: int = 31, c: int = 12) -> np.ndarray:
+def remove_specks(bw: np.ndarray, min_frac: float) -> np.ndarray:
+    """Whiten isolated black blobs smaller than ``min_frac`` of the page area."""
+    min_area = min_frac * bw.size
+    if min_area <= 1:
+        return bw
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(cv2.bitwise_not(bw), connectivity=8)
+    small = stats[:, cv2.CC_STAT_AREA] < min_area
+    small[0] = False  # label 0 is the paper
+    out = bw.copy()
+    out[small[labels]] = 255
+    return out
+
+
+def enhance(image: np.ndarray, mode: str = "bw", block_size: Optional[int] = None,
+            c: Optional[int] = None) -> np.ndarray:
     """Apply a scan style.
 
     color : keep colours, flatten lighting on the luminance channel
@@ -36,8 +54,14 @@ def enhance(image: np.ndarray, mode: str = "bw", block_size: int = 31, c: int = 
     if mode == "gray":
         return gray
 
+    short = min(gray.shape[:2])
+    if block_size is None:
+        block_size = max(3, int(config.ADAPTIVE_BLOCK_FRAC * short))
+    blur = max(3, int(config.PRE_BLUR_FRAC * short) | 1)
+    c = config.ADAPTIVE_C if c is None else c
     block_size = block_size if block_size % 2 else block_size + 1
-    return cv2.adaptiveThreshold(
-        cv2.GaussianBlur(gray, (3, 3), 0), 255,
+    bw = cv2.adaptiveThreshold(
+        cv2.GaussianBlur(gray, (blur, blur), 0), 255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, block_size, c,
     )
+    return remove_specks(bw, config.MIN_SPECK_FRAC)

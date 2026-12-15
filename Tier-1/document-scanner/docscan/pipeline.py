@@ -10,8 +10,10 @@ from typing import Dict, Optional
 import cv2
 import numpy as np
 
+from . import config
 from .detect import find_corners_contour, find_corners_hough, select_corners_manually
 from .enhance import enhance
+from .geometry import inset_quad
 from .warp import four_point_transform
 
 log = logging.getLogger("docscan")
@@ -67,7 +69,10 @@ def scan_image(image: np.ndarray, mode: str = "bw", method: str = "auto",
         corners = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype="float32")
         used = "fullframe"
 
-    warped = four_point_transform(image, corners, aspect)
+    # Corners stay as detected; only the crop is trimmed (paper edges are never
+    # perfectly straight, so an exact crop leaves slivers of desk).
+    crop = inset_quad(corners, config.CROP_INSET) if found else corners
+    warped = four_point_transform(image, crop, aspect)
     final = enhance(warped, mode)
     res = ScanResult(corners, used, warped, final, edges, found)
     res.debug = {"outline": draw_outline(image, corners), "warped": warped}

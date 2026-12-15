@@ -25,7 +25,7 @@ def fit(img, height=600):
 
 
 def label(img, text):
-    cv2.rectangle(img, (0, 0), (img.shape[1], 36), (0, 0, 0), -1)
+    img = cv2.copyMakeBorder(img, 36, 0, 0, 0, cv2.BORDER_CONSTANT, value=(0, 0, 0))
     cv2.putText(img, text, (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
     return img
 

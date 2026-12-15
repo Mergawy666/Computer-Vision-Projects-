@@ -17,12 +17,12 @@ from typing import Optional
 import cv2
 import numpy as np
 
+from . import config
 from .geometry import line_intersection, order_points, polygon_area
 
-WORK_HEIGHT = 800
 
-
-def _downscale(image: np.ndarray, work_height: int = WORK_HEIGHT):
+def _downscale(image: np.ndarray, work_height: Optional[int] = None):
+    work_height = work_height or config.WORK_HEIGHT
     h = image.shape[0]
     scale = work_height / float(h) if h > work_height else 1.0
     small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale != 1.0 else image.copy()
@@ -32,12 +32,13 @@ def _downscale(image: np.ndarray, work_height: int = WORK_HEIGHT):
 def compute_edges(small: np.ndarray) -> np.ndarray:
     """Grayscale -> blur -> Canny with thresholds derived from the median."""
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY) if small.ndim == 3 else small
-    gray = cv2.GaussianBlur(gray, (5, 5), 0)
+    gray = cv2.GaussianBlur(gray, (config.BLUR_KSIZE, config.BLUR_KSIZE), 0)
     med = float(np.median(gray))
-    lo, hi = int(max(0, 0.66 * med)), int(min(255, 1.33 * med))
+    lo = int(max(0, config.CANNY_LOW_FACTOR * med))
+    hi = int(min(255, config.CANNY_HIGH_FACTOR * med))
     edges = cv2.Canny(gray, lo, max(hi, lo + 30))
     # Close small gaps so the page outline becomes one connected contour.
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (config.EDGE_KERNEL, config.EDGE_KERNEL))
     return cv2.morphologyEx(cv2.dilate(edges, kernel), cv2.MORPH_CLOSE, kernel)
 
 
@@ -51,7 +52,7 @@ def _quad_from_contours(contours, min_area: float, max_area: float) -> Optional[
     contours.sort(key=cv2.contourArea, reverse=True)
     for c in contours[:10]:
         peri = cv2.arcLength(c, True)
-        for eps in (0.02, 0.03, 0.05):  # progressively looser polygon fit
+        for eps in config.APPROX_EPS:  # progressively looser polygon fit
             approx = cv2.approxPolyDP(c, eps * peri, True)
             if len(approx) == 4 and cv2.isContourConvex(approx):
                 return approx.reshape(4, 2).astype("float32")
@@ -61,15 +62,16 @@ def _quad_from_contours(contours, min_area: float, max_area: float) -> Optional[
     return None
 
 
-def find_corners_contour(image: np.ndarray, min_area_frac: float = 0.15):
+def find_corners_contour(image: np.ndarray, min_area_frac: Optional[float] = None):
     """Find the document quad via edges + contours.
 
     Returns ``(corners, edges)``; ``corners`` is None if nothing plausible
     was found. ``edges`` is the edge map (small scale) for debug output.
     """
+    min_area_frac = config.MIN_AREA_FRAC if min_area_frac is None else min_area_frac
     small, scale = _downscale(image)
     frame = small.shape[0] * small.shape[1]
-    min_area, max_area = min_area_frac * frame, 0.98 * frame
+    min_area, max_area = min_area_frac * frame, config.MAX_AREA_FRAC * frame
     edges = compute_edges(small)
 
     cnts, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
@@ -88,13 +90,14 @@ def find_corners_contour(image: np.ndarray, min_area_frac: float = 0.15):
     return order_points(quad / scale), edges
 
 
-def find_corners_hough(image: np.ndarray, min_area_frac: float = 0.15):
+def find_corners_hough(image: np.ndarray, min_area_frac: Optional[float] = None):
     """Find the document quad by intersecting the four border lines (stretch goal).
 
     Segments from the probabilistic Hough transform are split into
     near-horizontal and near-vertical groups; the outermost long segment of
     each side is taken as that border. Returns ``(corners, edges)``.
     """
+    min_area_frac = config.MIN_AREA_FRAC if min_area_frac is None else min_area_frac
     small, scale = _downscale(image)
     h, w = small.shape[:2]
     edges = compute_edges(small)

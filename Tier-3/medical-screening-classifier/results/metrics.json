@@ -1,0 +1,368 @@
+{
+  "run": {
+    "synthetic": false,
+    "arch": "resnet18",
+    "weights": "imagenet",
+    "image_size": 224,
+    "epochs": 12,
+    "best_epoch": 8,
+    "seed": 42,
+    "bootstrap_samples": 1000,
+    "border_fraction": 0.15,
+    "device": "Tesla T4",
+    "torch": "2.11.0+cu130",
+    "seconds": 125.30248737335205
+  },
+  "data": {
+    "train": {
+      "normal": 1157,
+      "pneumonia": 3311,
+      "total": 4468,
+      "patients": 2452
+    },
+    "val": {
+      "normal": 192,
+      "pneumonia": 572,
+      "total": 764,
+      "patients": 409
+    },
+    "test": {
+      "normal": 234,
+      "pneumonia": 390,
+      "total": 624,
+      "patients": 427
+    }
+  },
+  "default": {
+    "threshold": 0.5,
+    "tp": 384,
+    "fp": 83,
+    "fn": 6,
+    "tn": 151,
+    "recall": 0.9846153846153847,
+    "specificity": 0.6452991452991453,
+    "precision": 0.8222698072805139,
+    "f1": 0.8961493582263711,
+    "accuracy": 0.8573717948717948
+  },
+  "operating": {
+    "threshold": 0.6603500726415831,
+    "tp": 377,
+    "fp": 59,
+    "fn": 13,
+    "tn": 175,
+    "recall": 0.9666666666666667,
+    "specificity": 0.7478632478632479,
+    "precision": 0.8646788990825688,
+    "f1": 0.9128329297820823,
+    "accuracy": 0.8846153846153846,
+    "target_recall": 0.95,
+    "val_recall": 0.951048951048951,
+    "val_specificity": 0.9895833333333334
+  },
+  "ranking": {
+    "roc_auc": 0.9567937760245452,
+    "average_precision": 0.963714215195494
+  },
+  "intervals": {
+    "recall": [
+      0.9471025729180553,
+      0.9841301087364079
+    ],
+    "specificity": [
+      0.6889925571504519,
+      0.7990882215197284
+    ],
+    "precision": [
+      0.8256349206349206,
+      0.8981574465586093
+    ],
+    "f1": [
+      0.889168098510882,
+      0.9327663802789146
+    ],
+    "accuracy": [
+      0.8573825503355704,
+      0.9093885806749884
+    ],
+    "roc_auc": [
+      0.9407353420888906,
+      0.9726747705700649
+    ],
+    "average_precision": [
+      0.9379623019860783,
+      0.9842493889223052
+    ]
+  },
+  "predictive_values": [
+    {
+      "prevalence": 0.01,
+      "ppv": 0.037282436708860764,
+      "npv": 0.9995499861534202,
+      "missed_per_1000": 0.33333333333333326,
+      "false_alarms_per_1000": 249.6153846153846
+    },
+    {
+      "prevalence": 0.05,
+      "ppv": 0.1679038004750594,
+      "npv": 0.9976596255400864,
+      "missed_per_1000": 1.6666666666666663,
+      "false_alarms_per_1000": 239.52991452991452
+    },
+    {
+      "prevalence": 0.1,
+      "ppv": 0.2987321711568939,
+      "npv": 0.9950720242608037,
+      "missed_per_1000": 3.3333333333333326,
+      "false_alarms_per_1000": 226.92307692307693
+    },
+    {
+      "prevalence": 0.3,
+      "ppv": 0.6216562843532429,
+      "npv": 0.981256007689843,
+      "missed_per_1000": 9.999999999999996,
+      "false_alarms_per_1000": 176.49572649572647
+    }
+  ],
+  "by_subtype": {
+    "normal": {
+      "total": 234,
+      "errors": 59,
+      "correct_rate": 0.7478632478632479
+    },
+    "bacteria": {
+      "total": 242,
+      "errors": 11,
+      "correct_rate": 0.9545454545454546
+    },
+    "virus": {
+      "total": 148,
+      "errors": 2,
+      "correct_rate": 0.9864864864864865
+    }
+  },
+  "overlap": {
+    "patient_ids": 170,
+    "test_images": 320,
+    "clean": {
+      "threshold": 0.6603500726415831,
+      "tp": 67,
+      "fp": 59,
+      "fn": 3,
+      "tn": 175,
+      "recall": 0.9571428571428572,
+      "specificity": 0.7478632478632479,
+      "precision": 0.5317460317460317,
+      "f1": 0.6836734693877551,
+      "accuracy": 0.7960526315789473,
+      "roc_auc": 0.9497557997557997,
+      "average_precision": 0.8408216100424523,
+      "total": 304
+    }
+  },
+  "worst_errors": {
+    "FN": [
+      {
+        "file": "PNEUMONIA/person15_virus_46.jpeg",
+        "subtype": "virus",
+        "p": 0.10881407091522223
+      },
+      {
+        "file": "PNEUMONIA/person154_bacteria_728.jpeg",
+        "subtype": "bacteria",
+        "p": 0.11306735244725695
+      },
+      {
+        "file": "PNEUMONIA/person117_bacteria_557.jpeg",
+        "subtype": "bacteria",
+        "p": 0.1414814939838748
+      },
+      {
+        "file": "PNEUMONIA/person127_bacteria_604.jpeg",
+        "subtype": "bacteria",
+        "p": 0.14189437784761602
+      },
+      {
+        "file": "PNEUMONIA/person173_bacteria_831.jpeg",
+        "subtype": "bacteria",
+        "p": 0.4535189009640941
+      },
+      {
+        "file": "PNEUMONIA/person16_virus_47.jpeg",
+        "subtype": "virus",
+        "p": 0.4938082852110991
+      },
+      {
+        "file": "PNEUMONIA/person122_bacteria_581.jpeg",
+        "subtype": "bacteria",
+        "p": 0.5144454085897013
+      },
+      {
+        "file": "PNEUMONIA/person85_bacteria_419.jpeg",
+        "subtype": "bacteria",
+        "p": 0.5459110827815136
+      }
+    ],
+    "FP": [
+      {
+        "file": "NORMAL/NORMAL2-IM-0256-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9999772777117839
+      },
+      {
+        "file": "NORMAL/IM-0022-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9986429049691082
+      },
+      {
+        "file": "NORMAL/NORMAL2-IM-0232-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.995564607483837
+      },
+      {
+        "file": "NORMAL/IM-0073-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9932064302395436
+      },
+      {
+        "file": "NORMAL/NORMAL2-IM-0233-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9900103246052873
+      },
+      {
+        "file": "NORMAL/NORMAL2-IM-0349-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9851930373275938
+      },
+      {
+        "file": "NORMAL/NORMAL2-IM-0219-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9812118558204677
+      },
+      {
+        "file": "NORMAL/NORMAL2-IM-0210-0001.jpeg",
+        "subtype": "normal",
+        "p": 0.9748785664720376
+      }
+    ]
+  },
+  "saliency": {
+    "by_outcome": {
+      "TP": {
+        "count": 377,
+        "mean_border_share": 0.5137631297111511
+      },
+      "FP": {
+        "count": 59,
+        "mean_border_share": 0.5624290704727173
+      },
+      "FN": {
+        "count": 13,
+        "mean_border_share": 0.41268986463546753
+      },
+      "TN": {
+        "count": 175,
+        "mean_border_share": 0.3684263825416565
+      }
+    },
+    "uniform_border_share": 0.51
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.15968637075025052,
+      "val_loss": 0.0846882238984108,
+      "val_roc_auc": 0.9879352418414918,
+      "val_recall": 0.9003496503496503,
+      "val_specificity": 0.984375
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.09277247786255105,
+      "val_loss": 0.07706756144762039,
+      "val_roc_auc": 0.9911312645687645,
+      "val_recall": 0.8916083916083916,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.07731567325042152,
+      "val_loss": 0.0667647123336792,
+      "val_roc_auc": 0.9923969259906761,
+      "val_recall": 0.9213286713286714,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.07549437772459287,
+      "val_loss": 0.05426168069243431,
+      "val_roc_auc": 0.9931344696969696,
+      "val_recall": 0.9527972027972028,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.0717419554265141,
+      "val_loss": 0.050318073481321335,
+      "val_roc_auc": 0.9936625874125874,
+      "val_recall": 0.9545454545454546,
+      "val_specificity": 0.984375
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.07190786204038183,
+      "val_loss": 0.057311322540044785,
+      "val_roc_auc": 0.9938173805361306,
+      "val_recall": 0.9388111888111889,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.06729587520019968,
+      "val_loss": 0.051220301538705826,
+      "val_roc_auc": 0.9941178613053613,
+      "val_recall": 0.951048951048951,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.06891569113000334,
+      "val_loss": 0.04667443782091141,
+      "val_roc_auc": 0.9942817599067598,
+      "val_recall": 0.9597902097902098,
+      "val_specificity": 0.984375
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.066581315044964,
+      "val_loss": 0.04795221984386444,
+      "val_roc_auc": 0.9943181818181818,
+      "val_recall": 0.9527972027972028,
+      "val_specificity": 0.984375
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.06574390943503156,
+      "val_loss": 0.048145413398742676,
+      "val_roc_auc": 0.9943454982517482,
+      "val_recall": 0.9527972027972028,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.0633013898851942,
+      "val_loss": 0.04889699071645737,
+      "val_roc_auc": 0.9943546037296037,
+      "val_recall": 0.951048951048951,
+      "val_specificity": 0.9895833333333334
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.06057436384707556,
+      "val_loss": 0.04769756644964218,
+      "val_roc_auc": 0.9943910256410257,
+      "val_recall": 0.9527972027972028,
+      "val_specificity": 0.9895833333333334
+    }
+  ]
+}

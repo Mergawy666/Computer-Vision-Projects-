@@ -1,0 +1,6 @@
+numpy
+pandas
+opencv-python-headless>=4.8
+matplotlib>=3.7
+torch>=2.1
+torchvision

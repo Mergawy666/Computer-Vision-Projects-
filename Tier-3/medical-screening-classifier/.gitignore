@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+build/
+dist/
+.DS_Store
+
+# The dataset is 2 GB of patient images: download it, never commit it.
+data/*
+!data/README.md
+
+# Archives and full checkpoints. results/head.pt is a few kB and is kept.
+*.zip
+*.pth

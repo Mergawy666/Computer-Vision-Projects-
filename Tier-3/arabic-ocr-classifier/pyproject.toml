@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arabic-ocr-classifier"
+version = "1.0.0"
+description = "Arabic letter segmentation with classical OpenCV and a PyTorch CNN classifier"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["numpy", "pandas", "opencv-python-headless>=4.8", "matplotlib>=3.7", "torch>=2.1", "torchvision"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "nbformat"]
+
+[project.scripts]
+arabicocr = "arabicocr.cli:main"
+
+[tool.setuptools]
+packages = ["arabicocr"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905"]

@@ -1,0 +1,4 @@
+photo,item,length_cm,width_cm,grade,produce
+my_tomatoes.jpg,1,7.2,6.9,ripe,default
+my_tomatoes.jpg,2,6.4,6.1,unripe,default
+my_bananas.jpg,1,17.5,5.0,ripe,yellow

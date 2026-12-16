@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fruitsizer"
+version = "1.0.0"
+description = "Measure fruit and produce in cm, and grade ripeness, from one photo with a bank card in it (homography, Otsu, HSV)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = ["opencv-python>=4.8", "numpy>=1.24", "Pillow>=10.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+fruitsizer = "fruitsizer.cli:main"
+
+[tool.setuptools]
+packages = ["fruitsizer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

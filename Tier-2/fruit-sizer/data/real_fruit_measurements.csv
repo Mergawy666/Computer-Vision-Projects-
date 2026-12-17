@@ -1,0 +1,4 @@
+photo,item,length_cm,width_cm,grade,produce
+samples/real_fruit_01.jpg,1,,,ripe,yellow
+samples/real_fruit_02.jpg,1,,,ripe,default
+samples/real_fruit_03.jpg,1,,,overripe,yellow

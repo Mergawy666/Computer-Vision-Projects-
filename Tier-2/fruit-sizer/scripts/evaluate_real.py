@@ -44,6 +44,9 @@ def main():
                 print(f"{key[0]}: {e}")
                 cache[key] = None
         res, k = cache[key], int(r["item"])
+        if not r["length_cm"] or not r["width_cm"]:
+            print(f"{r['photo']} #{k}: no ruler values filled in yet, skipped")
+            continue
         true = (float(r["length_cm"]), float(r["width_cm"]))
         if res is None or not 1 <= k <= len(res.items) or not res.items[k - 1].measured:
             missing += 1

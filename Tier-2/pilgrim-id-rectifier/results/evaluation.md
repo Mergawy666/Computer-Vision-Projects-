@@ -8,16 +8,16 @@ Settings were tuned on a different set of 48 photos, then frozen. Every photo co
 
 | Stage | Character accuracy | Word accuracy | Colour cast | Lighting ratio |
 |---|---|---|---|---|
-| Original photo | 20.4% | 15.5% | - | - |
-| Rectified (before) | 46.8% | 45.3% | 3.7 deg | 8.9x |
-| + white balance | 46.3% | 45.2% | 3.9 deg | 8.8x |
-| + white balance + CLAHE | 51.0% | 45.4% | 3.9 deg | 7.5x |
-| + white balance + shading | 97.8% | 99.2% | 4.1 deg | 1.6x |
-| + white balance + shading + CLAHE (after) | 96.7% | 98.9% | 4.1 deg | 1.8x |
+| Original photo | 22.6% | 16.4% | - | - |
+| Rectified (before) | 47.2% | 45.2% | 3.7 deg | 8.9x |
+| + white balance | 47.0% | 45.4% | 3.9 deg | 8.8x |
+| + white balance + CLAHE | 52.9% | 47.7% | 3.9 deg | 7.5x |
+| + white balance + shading | 97.2% | 99.5% | 4.1 deg | 1.6x |
+| + white balance + shading + CLAHE (after) | 95.0% | 99.2% | 4.1 deg | 1.8x |
 
 `+ white balance + CLAHE` has its own tuned CLAHE settings (`CLAHE_ONLY_*`), so it is compared at its best.
 
-Word accuracy per photo, before to after: **56 improved, 4 unchanged, 0 got worse**.
+Word accuracy per photo, before to after: **57 improved, 3 unchanged, 0 got worse**.
 
 ### Corner detection
 
@@ -28,8 +28,8 @@ Word accuracy per photo, before to after: **56 improved, 4 unchanged, 0 got wors
 
 | Shadow | Photos | Words before | Words after |
 |---|---|---|---|
-| band | 20 | 20.0% | 98.4% |
-| corner | 20 | 88.9% | 99.2% |
+| band | 20 | 20.0% | 99.2% |
+| corner | 20 | 88.7% | 99.2% |
 | diagonal | 20 | 26.8% | 99.2% |
 
 ### Does the OCR layout mode matter?
@@ -38,12 +38,12 @@ The table above uses `OCR_PSM = 4`. Same photos with mode 6 (one block of text):
 
 | Stage | Character accuracy | Word accuracy |
 |---|---|---|
-| Original photo | 20.4% | 13.5% |
-| Rectified (before) | 53.1% | 49.1% |
-| + white balance | 53.1% | 49.2% |
-| + white balance + CLAHE | 57.9% | 51.5% |
-| + white balance + shading | 84.6% | 89.1% |
-| + white balance + shading + CLAHE (after) | 82.2% | 87.4% |
+| Original photo | 20.6% | 13.8% |
+| Rectified (before) | 52.7% | 49.0% |
+| + white balance | 53.1% | 49.8% |
+| + white balance + CLAHE | 62.5% | 56.8% |
+| + white balance + shading | 83.7% | 88.6% |
+| + white balance + shading + CLAHE (after) | 83.3% | 88.6% |
 
 ## Control: the same kind of photo with even light
 
@@ -51,23 +51,23 @@ The table above uses `OCR_PSM = 4`. Same photos with mode 6 (one block of text):
 
 | Stage | Character accuracy | Word accuracy | Colour cast | Lighting ratio |
 |---|---|---|---|---|
-| Original photo | 29.4% | 27.6% | - | - |
-| Rectified (before) | 96.7% | 100.0% | 6.8 deg | 1.5x |
-| + white balance | 97.1% | 100.0% | 3.6 deg | 1.5x |
-| + white balance + CLAHE | 95.9% | 98.2% | 3.6 deg | 1.5x |
-| + white balance + shading | 98.9% | 100.0% | 3.7 deg | 1.9x |
-| + white balance + shading + CLAHE (after) | 96.5% | 99.6% | 3.8 deg | 1.9x |
+| Original photo | 34.1% | 32.0% | - | - |
+| Rectified (before) | 92.8% | 100.0% | 6.8 deg | 1.5x |
+| + white balance | 93.5% | 100.0% | 3.6 deg | 1.5x |
+| + white balance + CLAHE | 97.0% | 100.0% | 3.6 deg | 1.5x |
+| + white balance + shading | 98.7% | 100.0% | 3.7 deg | 1.9x |
+| + white balance + shading + CLAHE (after) | 96.1% | 100.0% | 3.8 deg | 1.9x |
 
 ## Photos in `data/samples/`
 
 | Photo | Sun / sky | Corner error | Characters before -> after | Words before -> after |
 |---|---|---|---|---|
-| id_01_diagonal | 6.6x | 1.1 px | 30.6% -> 95.9% | 26.3% -> 89.5% |
-| tag_02_diagonal | 5.8x | 1.0 px | 39.8% -> 100.0% | 31.6% -> 100.0% |
-| id_03_band | 5.8x | 1.0 px | 11.9% -> 95.0% | 10.5% -> 100.0% |
-| tag_04_band | 8.7x | 2.7 px | 9.1% -> 100.0% | 10.5% -> 100.0% |
-| id_05_corner | 8.3x | 2.4 px | 86.0% -> 89.0% | 78.9% -> 100.0% |
-| tag_06_corner | 9.9x | 1.2 px | 68.4% -> 95.9% | 68.4% -> 100.0% |
+| id_01_diagonal | 6.6x | 1.1 px | 30.6% -> 84.7% | 26.3% -> 100.0% |
+| tag_02_diagonal | 5.8x | 1.0 px | 41.8% -> 100.0% | 31.6% -> 100.0% |
+| id_03_band | 5.8x | 1.0 px | 11.9% -> 100.0% | 10.5% -> 100.0% |
+| tag_04_band | 8.7x | 2.7 px | 9.1% -> 90.9% | 10.5% -> 100.0% |
+| id_05_corner | 8.3x | 2.4 px | 88.0% -> 96.0% | 78.9% -> 100.0% |
+| tag_06_corner | 9.9x | 1.2 px | 68.4% -> 100.0% | 68.4% -> 100.0% |
 
 ## How the numbers are computed
 

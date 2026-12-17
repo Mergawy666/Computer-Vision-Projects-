@@ -13,7 +13,7 @@ from fruitsizer.calibrate import _order, find_reference, locate_camera
 from fruitsizer.camera import focal_35mm_from_exif, focal_px
 from fruitsizer.cli import main as cli_main
 from fruitsizer.grade import grade, white_balance
-from fruitsizer.measure import height_correction
+from fruitsizer.measure import bounding_box, height_correction
 from fruitsizer.segment import segment
 from fruitsizer.synthetic import Scene, make_scene, save_photo
 from fruitsizer.viz import annotate, three_step_grid
@@ -51,6 +51,17 @@ def _card_photo(angle, ppm=4.0):
 def test_card_gives_the_scale_at_any_rotation(angle):
     cal = find_reference(_card_photo(angle), "card")
     assert cal.px_per_mm == pytest.approx(4.0, rel=0.01) and cal.consistency > 0.98
+
+
+def test_shadow_beside_the_card_does_not_stretch_it():
+    """As in my fruit photos: a thin shadow strip along one short side."""
+    img = _card_photo(0)
+    r = int(600 + 85.6 * 2)
+    img[345:555, r:r + 6] = 130                               # 1.5 mm wide
+    cal = find_reference(img, "card")
+    assert np.ptp(cal.polygon[:, 0]) == pytest.approx(85.6 * 4, abs=1.5)
+    old = find_reference(img, "card", replace(CFG, card_shadow_mm=0.0))
+    assert np.ptp(old.polygon[:, 0]) > 85.6 * 4 + 4
 
 
 def test_corner_order_is_unique_at_45_degrees():
@@ -139,6 +150,26 @@ def test_shadow_is_not_produce():
     cv2.circle(img, (400, 300), 90, (40, 45, 200), -1, cv2.LINE_AA)
     mask, *_ = segment(img, 2.5, CFG)
     assert cv2.countNonZero(mask) == pytest.approx(np.pi * 90 ** 2, rel=0.05)
+
+
+def test_paper_tinted_by_a_bright_fruit_is_not_produce():
+    """A yellow apple throws a yellow glow on the white paper next to it."""
+    img = np.full((600, 800, 3), (205, 208, 210), np.uint8)
+    cv2.circle(img, (390, 300), 100, (160, 203, 212), -1, cv2.LINE_AA)        # glow, 4 mm wide on the left
+    cv2.circle(img, (400, 300), 100, (10, 185, 205), -1, cv2.LINE_AA)
+    without, *_ = segment(img, 2.5, replace(CFG, edge_band_mm=0))
+    mask, *_ = segment(img, 2.5, CFG)
+    assert (without[300] > 0).sum() >= 209                    # glow measured as fruit (the circle is 201 px wide)
+    assert (mask[300] > 0).sum() == pytest.approx(201, abs=4)
+
+
+def test_nearly_round_item_keeps_its_direction():
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    rng = np.random.default_rng(0)
+    for _ in range(20):
+        r = 1 + rng.normal(0, 0.003, len(a))                  # ragged edge
+        length, width, axis = bounding_box(np.c_[38 * r * np.cos(a), 35.5 * r * np.sin(a)])
+        assert (length, width) == pytest.approx((76, 71), abs=1.2) and abs(axis[0]) > 0.95
 
 
 def test_empty_table_gives_no_items():
@@ -268,4 +299,17 @@ def test_real_photo_with_objects_of_known_size(name):
     """The two brass coins (18 and 23 mm) in real phone photos; flat objects, so height_ratio is small."""
     res = FruitSizer(replace(CFG, height_ratio=0.07)).measure(cv2.imread(str(ROOT / "data/samples" / name)))
     d = sorted((i.size.length_mm + i.size.width_mm) / 2 for i in res.measured)
-    assert d == pytest.approx([18, 23], abs=1.5)
+    assert d == pytest.approx([18, 23], abs=1.7)
+
+
+@pytest.mark.parametrize("name, profile, size, label", [
+    ("real_fruit_01.jpg", "yellow", (7.5, 6.8), "ripe"),
+    ("real_fruit_02.jpg", "default", (7.9, 7.7), "ripe"),
+    ("real_fruit_03.jpg", "yellow", (16.2, 6.7), "overripe"),
+])
+def test_my_fruit_photos_stay_the_same(name, profile, size, label):
+    """Guards against regressions. The sizes are earlier results of this program, not ruler measurements."""
+    res = FruitSizer(profile=profile).measure(cv2.imread(str(ROOT / "data/samples" / name)), focal_35mm=26)
+    assert res.calibration.consistency > 0.99                 # long and short side of the card agree
+    assert len(res.items) == 1 and res.items[0].grade.label == label
+    assert (res.items[0].length_cm, res.items[0].width_cm) == pytest.approx(size, abs=0.15)

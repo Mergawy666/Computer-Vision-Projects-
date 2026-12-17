@@ -16,6 +16,13 @@ HOUGH_LINES = 10           # border-line candidates kept per direction
 MIN_SIDE_SUPPORT = 0.55    # share of EVERY side that must lie on a detected edge
 CROP_INSET = 0.012         # trim this share of the card's short side per edge
 
+# --- Paper strip (long tags cut off by the frame or bent) -----------------
+STRIP_WHITE_SATURATION = 70   # HSV saturation below this counts as white paper
+STRIP_MIN_AREA = 0.03         # strip must cover at least this share of the photo
+STRIP_MIN_LENGTH = 1.1        # visible length / width must be at least this
+STRIP_MIN_FILL = 0.85         # overlap between fitted outline and segmented paper
+STRIP_MIN_GAIN = 1.2          # strip replaces a detected quad only if this much larger
+
 # --- White balance (runs on the rectified card, in linear light) ----------
 WB_METHOD = "white-patch"  # "white-patch" | "gray-world" | "none"
 WB_PERCENTILE = 95         # white-patch: this percentile counts as "white"
@@ -40,5 +47,5 @@ CLAHE_ONLY_TILES = 14
 # --- OCR (optional) -------------------------------------------------------
 OCR_LANG = "eng"           # tesseract language(s), e.g. "ara+eng"
 OCR_PSM = 4                # layout: 4 = lines of varying size, 6 = one block, 11 = sparse
-OCR_LONG_SIDE = 1400       # small cards are enlarged to this before reading
+OCR_LONG_SIDE = 1100       # cards are resized to this; very large print also confuses OCR
 TESSERACT_CMD = ""         # full path to tesseract(.exe) if it is not on PATH

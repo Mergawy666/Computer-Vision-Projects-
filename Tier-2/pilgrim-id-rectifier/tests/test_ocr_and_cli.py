@@ -54,9 +54,11 @@ def test_enhancement_makes_shadowed_text_readable(name):
 
 
 @needs_tesseract
-def test_auto_rotation_finds_upright_text():
-    photo = cv2.rotate(read_image(SAMPLES / "tag_02_diagonal.jpg"), cv2.ROTATE_90_CLOCKWISE)
-    assert rectify_image(photo, rotation="auto").rotation == 270
+@pytest.mark.parametrize("turn, expected", [(cv2.ROTATE_90_CLOCKWISE, 270), (cv2.ROTATE_180, 180), (None, 0)])
+def test_auto_rotation_finds_upright_text(turn, expected):
+    photo = read_image(SAMPLES / "tag_02_diagonal.jpg")
+    photo = photo if turn is None else cv2.rotate(photo, turn)
+    assert rectify_image(photo, rotation="auto").rotation == expected
 
 
 def test_pipeline_works_without_tesseract(monkeypatch):

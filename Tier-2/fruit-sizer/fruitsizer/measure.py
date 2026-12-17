@@ -19,7 +19,7 @@ For an ellipsoid resting on the table both effects have a simple form. With
 S_true gives a linear map that is applied to the outline itself, so fruit of any
 shape can be corrected.
 
-Step 3 - length and width are the sides of the smallest rotated rectangle.
+Step 3 - length and width are the sides of the rotated bounding rectangle.
 """
 
 from __future__ import annotations
@@ -50,8 +50,24 @@ class Measurement:
         return self.length_mm / max(self.width_mm, 1e-6)
 
 
+ROUND_SOLIDITY = 0.95
+
+
 def bounding_box(pts: np.ndarray) -> Tuple[float, float, np.ndarray]:
-    """Smallest rotated rectangle: length, width, direction of the length."""
+    """Rotated bounding rectangle: length, width, direction of the length.
+
+    Convex items (apples, lemons) use the main axis of their area. The smallest rectangle
+    would be decided by single edge pixels there: on a nearly round fruit it flips by 45
+    degrees between two photos. Curved items (bananas) use the smallest rectangle.
+    """
+    contour = pts.astype(np.float32).reshape(-1, 1, 2)
+    hull = cv2.convexHull(contour)
+    m = cv2.moments(contour)
+    if m["m00"] > ROUND_SOLIDITY * cv2.contourArea(hull) > 0:
+        t = 0.5 * np.arctan2(2 * m["mu11"], m["mu20"] - m["mu02"])
+        axis = np.array([np.cos(t), np.sin(t)])
+        length, width = float(np.ptp(pts @ axis)), float(np.ptp(pts @ np.array([-axis[1], axis[0]])))
+        return (length, width, axis) if length >= width else (width, length, np.array([-axis[1], axis[0]]))
     q = cv2.boxPoints(cv2.minAreaRect(cv2.convexHull(pts.astype(np.float32)))).astype(np.float64)
     e0, e1 = q[1] - q[0], q[2] - q[1]
     if np.linalg.norm(e0) < np.linalg.norm(e1):

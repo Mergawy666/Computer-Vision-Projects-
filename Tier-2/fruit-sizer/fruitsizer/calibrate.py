@@ -104,11 +104,14 @@ def _candidates(gray: np.ndarray):
                 yield c
 
 
-def refine_quad(gray: np.ndarray, quad: np.ndarray, reach: float = 8.0, passes: int = 2) -> np.ndarray:
+def refine_quad(gray: np.ndarray, quad: np.ndarray, reach: float = 8.0, passes: int = 2,
+                inner: float = 0.0, share: float = 0.4) -> np.ndarray:
     """Move every side of the outline onto the true edge (sub-pixel).
 
     Brightness is sampled along the normal at many points of each side, the
-    strongest edge is located in each sample, and a straight line is fitted
+    strongest edge is located in each sample (or a slightly weaker one up to
+    ``inner`` pixels further inside: next to a thin shadow the strongest edge can
+    be shadow -> paper instead of card -> shadow), and a straight line is fitted
     through those points (outliers rejected). Corners are the intersections of
     neighbouring lines, so the rounded corners of a card do not matter.
     """
@@ -133,6 +136,11 @@ def refine_quad(gray: np.ndarray, quad: np.ndarray, reach: float = 8.0, passes: 
             g = np.abs(np.gradient(prof, axis=1))
             k = np.clip(g.argmax(axis=1), 1, len(offs) - 2)
             row = np.arange(len(k))
+            if inner > 0:
+                peak = np.zeros_like(g, bool)
+                peak[:, 1:-1] = (g[:, 1:-1] >= g[:, :-2]) & (g[:, 1:-1] >= g[:, 2:]) & (g[:, 1:-1] >= share * g[row, k][:, None])
+                peak &= (offs[None, :] >= offs[k][:, None] - inner) & (offs[None, :] <= offs[k][:, None])
+                k = np.where(peak.any(axis=1), peak.argmax(axis=1), k)
             a, b, c = g[row, k - 1], g[row, k], g[row, k + 1]
             pos = offs[k] + 0.5 * 0.5 * (a - c) / np.where(np.abs(a - 2 * b + c) < 1e-6, -1e-6, a - 2 * b + c)   # parabola peak
             keep = np.abs(pos - np.median(pos)) < reach
@@ -202,7 +210,9 @@ def find_reference(image: np.ndarray, kind: str = "card", cfg: Optional[Config] 
         quad = _best_rectangle(gray, kind, cfg, cfg.tilted_ratio_tol, min_fill=0.88)
     if quad is None:
         return None
-    quad = refine_quad(gray, quad)
+    rough = max(np.linalg.norm(quad[1] - quad[0]), np.linalg.norm(quad[2] - quad[1])) / long_mm
+    inner = cfg.card_shadow_mm * rough if kind == "card" else 0.0
+    quad = refine_quad(gray, quad, reach=max(8.0, inner), inner=inner, share=cfg.card_edge_share)
     sd = [np.linalg.norm(quad[(k + 1) % 4] - quad[k]) for k in range(4)]
     a_len, b_len = (sd[0] + sd[2]) / 2, (sd[1] + sd[3]) / 2
     s_long, s_short = max(a_len, b_len) / long_mm, min(a_len, b_len) / short_mm

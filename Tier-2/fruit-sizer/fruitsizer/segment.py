@@ -1,4 +1,4 @@
-"""Produce segmentation: colour distance to the background -> Otsu -> morphology (-> GrabCut).
+"""Produce segmentation: colour distance to the background -> Otsu -> morphology -> local edge (-> GrabCut).
 
 Plain Otsu on the grey image fails on a lemon on white paper and turns every
 shadow into fruit. So Otsu is applied to a better image: how far each pixel's
@@ -97,6 +97,42 @@ def clean(mask: np.ndarray, px_per_mm: float, cfg: Config) -> np.ndarray:
     return cv2.morphologyEx(filled, cv2.MORPH_OPEN, _disk(cfg.open_mm * px_per_mm))
 
 
+def refine_edges(dist: np.ndarray, mask: np.ndarray, px_per_mm: float, cfg: Config) -> np.ndarray:
+    """Re-decide a band around every outline with a threshold that fits the skin right next to it.
+
+    One threshold cannot suit a whole photo: a bright yellow apple tints the paper around it (the
+    threshold must be high), while the shaded rim of a dark red one hardly differs from its shadow
+    (it must be low). So each place uses a fraction of the colour distance found just inside it.
+    """
+    if cfg.edge_band_mm <= 0 or not mask.any():
+        return mask
+    # blobs too small to be produce are left out, so that a speck or a bit of shadow cannot grow into an item
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    small = [i for i in range(1, n) if min(stats[i][2:4]) < 1.3 * cfg.min_size_mm * px_per_mm]
+    everything, mask = mask, np.where(np.isin(labels, small), 0, mask).astype(np.uint8)
+    band = _disk(2 * cfg.edge_band_mm * px_per_mm)
+    skin = np.where(mask > 0, dist, 0).astype(np.float32)
+    level = cv2.dilate(cv2.medianBlur(skin, 5), band)                 # strongest distance of the skin nearby
+    level = cv2.blur(level, (band.shape[1], band.shape[0]))
+    local = dist > np.maximum(cfg.edge_fraction * level, cfg.otsu_min)
+    inside, near = cv2.erode(mask, band) > 0, cv2.dilate(mask, band) > 0
+    new = clean(((inside | (local & near)) * 255).astype(np.uint8), px_per_mm, cfg)
+    # this step may trim or extend an item, never break it up (brown patches on the rim): then keep Otsu's outline
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        box = np.s_[y:y + h, x:x + w]
+        own = labels[box] == i
+        _, _, parts, _ = cv2.connectedComponentsWithStats(np.where(own, new[box], 0).astype(np.uint8))
+        sizes = np.sort(parts[1:, cv2.CC_STAT_AREA])[::-1]
+        if len(sizes) == 0 or sizes[0] < 0.9 * area or sizes[1:].sum() > 0.02 * area:
+            new[box][own] = 255
+    # anything that newly appeared without touching an item is background or a scrap, not produce
+    _, labels = cv2.connectedComponents(new)
+    new[~np.isin(labels, np.unique(labels[(mask > 0) & (new > 0)]))] = 0
+    return cv2.bitwise_or(new, cv2.subtract(everything, mask))
+
+
 def grabcut_refine(img: np.ndarray, mask: np.ndarray, px_per_mm: float, cfg: Config) -> np.ndarray:
     """Re-decide a thin band around every outline with GrabCut; inside and outside stay fixed."""
     out = mask.copy()
@@ -136,6 +172,8 @@ def segment(img: np.ndarray, px_per_mm: float, cfg: Config,
     t = otsu_threshold(dist, valid, cfg)
     mask = ((dist > t) & (valid > 0)).astype(np.uint8) * 255
     mask = clean(mask, px_per_mm, cfg)
+    mask = refine_edges(dist, mask, px_per_mm, cfg)
+    mask[valid == 0] = 0
     if cfg.method == "grabcut":
         mask = clean(grabcut_refine(img, mask, px_per_mm, cfg), px_per_mm, cfg)
         mask[valid == 0] = 0

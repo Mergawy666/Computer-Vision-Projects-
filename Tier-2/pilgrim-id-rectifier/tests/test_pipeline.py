@@ -8,6 +8,7 @@ from idrectifier.detect import find_corners
 from idrectifier.geometry import inset_quad, line_intersection, order_points
 from idrectifier.metrics import lighting_ratio
 from idrectifier.pipeline import enhance, rectify_image
+from idrectifier.strip import find_strip
 from idrectifier.synthetic import KINDS, SHADOWS, make_scene
 from idrectifier.warp import four_point_transform, resolve_aspect
 from idrectifier.whitebalance import (apply_gains, estimate_gains, linear_to_srgb, srgb_to_linear,
@@ -74,6 +75,46 @@ def test_hough_detection_alone():
     corners, _, used = find_corners(scene.photo, "hough")
     assert used == "hough"
     assert max_err(corners, scene.corners) < TOL
+
+
+# --- paper strip (tag cut off by the frame) ---------------------------------
+
+def cut_off_tag(angle=8.0):
+    """A long striped tag running out of the photo at the top and the bottom."""
+    photo = np.full((900, 1200, 3), 38, np.uint8)
+    tag = np.full((1400, 420, 3), 235, np.uint8)
+    tag[:, :50] = tag[:, -50:] = (20, 200, 110)
+    for i in range(12):
+        cv2.putText(tag, "BAG 1234", (70, 150 + 100 * i), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (20, 20, 20), 5)
+    M = cv2.getRotationMatrix2D((210, 700), angle, 1.0)
+    M[:, 2] += (600 - 210, 450 - 700)
+    mask = cv2.warpAffine(np.full(tag.shape[:2], 255, np.uint8), M, (1200, 900))
+    photo[mask > 127] = cv2.warpAffine(tag, M, (1200, 900))[mask > 127]
+    return photo
+
+
+@pytest.mark.parametrize("angle", [-20, 8, 35])
+def test_tag_cut_off_by_the_frame_uses_the_strip(angle):
+    res = rectify_image(cut_off_tag(angle))
+    assert res.method == "strip" and res.found
+    left, top = res.corners[3] - res.corners[0], res.corners[1] - res.corners[0]
+    sides = sorted([np.linalg.norm(left), np.linalg.norm(top)])
+    assert sides[0] == pytest.approx(420, rel=0.05)  # full width, green edges included
+    long = left if np.linalg.norm(left) > np.linalg.norm(top) else top
+    tilt = np.degrees(np.arctan2(long[0], long[1]))
+    assert abs((tilt - angle + 90) % 180 - 90) < 2
+    assert res.rectified.min(axis=(0, 1)).max() < 60  # print is kept
+    assert (np.abs(res.rectified.astype(int) - 38).max(axis=2) < 6).mean() < 0.02  # no bag left
+
+
+def test_strip_never_replaces_a_good_outline():
+    for kind in KINDS:
+        for shadow in SHADOWS:
+            assert rectify_image(make_scene(kind, shadow, seed=3).photo).method != "strip"
+
+
+def test_strip_returns_none_without_paper():
+    assert find_strip(np.full((300, 400, 3), 90, np.uint8)) is None
 
 
 # --- white balance ----------------------------------------------------------

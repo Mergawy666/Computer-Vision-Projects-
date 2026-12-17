@@ -13,14 +13,15 @@ import numpy as np
 from . import config
 from .contrast import clahe_lab, flatten_shading
 from .detect import find_corners, select_corners_manually
-from .geometry import inset_quad
+from .geometry import inset_quad, polygon_area
 from .ocr import OcrResult, best_rotation, read_text, rotate
+from .strip import find_strip, flatten_strip
 from .warp import four_point_transform
 from .whitebalance import white_balance
 
 log = logging.getLogger("idrectifier")
 
-METHODS = ("auto", "contour", "hough", "manual")
+METHODS = ("auto", "contour", "hough", "strip", "manual")
 
 
 @dataclass
@@ -74,10 +75,23 @@ def rectify_image(image: np.ndarray, method: str = "auto", aspect: Optional[floa
     if rotation not in (0, 90, 180, 270, "auto"):
         raise ValueError('rotation must be 0, 90, 180, 270 or "auto"')
 
+    strip = None
     if method == "manual":
         corners, edges, used = select_corners_manually(image), None, "manual"
     else:
-        corners, edges, used = find_corners(image, method)
+        quad_method = "auto" if method == "strip" else method
+        corners, edges, used = find_corners(image, quad_method)
+        if method in ("auto", "strip"):
+            strip = find_strip(image)
+        # A quad clearly smaller than the paper is only a printed box on a tag
+        # whose own outline is incomplete.
+        if strip is not None and method == "auto" and corners is not None \
+                and polygon_area(strip.corners) < config.STRIP_MIN_GAIN * polygon_area(corners):
+            strip = None
+        if strip is not None:
+            corners, used = strip.corners, "strip"
+        elif method == "strip":
+            corners = None
 
     found = corners is not None
     if not found:
@@ -86,7 +100,9 @@ def rectify_image(image: np.ndarray, method: str = "auto", aspect: Optional[floa
         corners = np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype="float32")
         used = "fullframe"
 
-    if found:
+    if strip is not None:
+        rectified = flatten_strip(image, strip, aspect)
+    elif found:
         # Corners stay as detected; only the crop is trimmed, so no ground
         # shows along the edges of the flat card.
         rectified = four_point_transform(image, inset_quad(corners, config.CROP_INSET), aspect)

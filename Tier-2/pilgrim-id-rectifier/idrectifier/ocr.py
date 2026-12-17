@@ -24,6 +24,8 @@ class OcrResult:
     text: str = ""
     confidence: float = 0.0   # mean word confidence, 0..100
     words: int = 0            # words that Tesseract reported
+    certainty: float = 0.0    # sum of confidence x characters; picks between readings
+    sure: float = 0.0         # the same over long, confident words; picks the direction
     available: bool = True    # False if Tesseract could not be used at all
 
 
@@ -46,42 +48,63 @@ def tesseract_available() -> bool:
         return False
 
 
-def _prepare(image: np.ndarray) -> np.ndarray:
-    """Grayscale, enlarged if small. Deliberately no thresholding or clean-up,
+def _prepare(image: np.ndarray, long_side: int):
+    """Two grayscale versions of the image at the size Tesseract reads best.
 
-    so a before / after comparison measures the enhancement stage alone.
+    * luma: the normal grayscale
+    * max : the brightest channel, where coloured paper (the green edge of an
+      airline tag) turns almost white while black print stays black
+
+    Deliberately no thresholding or clean-up, so a before / after comparison
+    measures the enhancement stage alone.
     """
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-    scale = config.OCR_LONG_SIDE / max(gray.shape)
-    if scale > 1:
-        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
-    return gray
+    versions = [image] if image.ndim == 2 else [cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), image.max(axis=2)]
+    scale = long_side / max(image.shape[:2])
+    interpolation = cv2.INTER_CUBIC if scale > 1 else cv2.INTER_AREA
+    return [cv2.resize(v, None, fx=scale, fy=scale, interpolation=interpolation) for v in versions]
 
 
-def read_text(image: np.ndarray, lang: Optional[str] = None, psm: Optional[int] = None) -> OcrResult:
-    """Read the text in ``image``. Returns an empty, unavailable result without Tesseract."""
+def read_text(image: np.ndarray, lang: Optional[str] = None, psm: Optional[int] = None,
+              long_side: Optional[int] = None) -> OcrResult:
+    """Read the text in ``image``. Returns an empty, unavailable result without Tesseract.
+
+    Both versions from ``_prepare`` are read, and the one Tesseract is surer of
+    (confidence x characters) is kept. The true text is never involved.
+    """
     if not tesseract_available():
         return OcrResult(available=False)
+    results = [_read_once(v, lang or config.OCR_LANG, psm or config.OCR_PSM)
+               for v in _prepare(image, long_side or config.OCR_LONG_SIDE)]
+    return max(results, key=lambda r: r.certainty)
+
+
+def _read_once(gray: np.ndarray, lang: str, psm: int) -> OcrResult:
     pt = _pytesseract()
-    data = pt.image_to_data(_prepare(image), lang=lang or config.OCR_LANG,
-                            config=f"--psm {psm or config.OCR_PSM}", output_type=pt.Output.DICT)
-    lines, confidences = {}, []
+    data = pt.image_to_data(gray, lang=lang, config=f"--psm {psm}", output_type=pt.Output.DICT)
+    lines, confidences, certainty, sure = {}, [], 0.0, 0.0
     for i, word in enumerate(data["text"]):
         if not word.strip():
             continue
         key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
         lines.setdefault(key, []).append(word)
         confidences.append(float(data["conf"][i]))
+        letters = sum(ch.isalnum() for ch in word)
+        certainty += confidences[-1] * letters
+        if confidences[-1] >= 80 and letters >= 3:
+            sure += confidences[-1] * letters
     text = "\n".join(" ".join(words) for words in lines.values())
-    return OcrResult(text, float(np.mean(confidences)) if confidences else 0.0, len(confidences))
+    return OcrResult(text, float(np.mean(confidences)) if confidences else 0.0, len(confidences), certainty, sure)
 
 
 def best_rotation(image: np.ndarray, lang: Optional[str] = None) -> int:
-    """Clockwise turn (0, 90, 180, 270) that makes the text most readable."""
+    """Clockwise turn (0, 90, 180, 270) that makes the text most readable.
+
+    Upside-down print also yields plenty of 'letters', but hardly any long
+    word with high confidence, so those decide.
+    """
     def quality(angle):
         r = read_text(rotate(image, angle), lang)
-        letters = sum(ch.isalnum() for ch in r.text)
-        return r.confidence * letters
+        return r.sure, r.certainty
 
     return max((0, 90, 180, 270), key=quality) if tesseract_available() else 0
 

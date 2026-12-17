@@ -36,6 +36,14 @@ SAMPLES = [
 ]
 
 
+REAL = [
+    # my own photos (file, --produce); the grid is saved under the same name in results/
+    ("real_fruit_01.jpg", "yellow"),         # yellow apple: yellow is its ripe colour
+    ("real_fruit_02.jpg", "default"),        # red apple
+    ("real_fruit_03.jpg", "yellow"),         # banana
+]
+
+
 def load(path: Path, produce: str, cfg: Config = None):
     return FruitSizer(cfg, produce).measure(cv2.imread(str(path)), focal_35mm=focal_35mm_from_exif(path), focal_source="exif")
 
@@ -71,6 +79,14 @@ def main():
             t = min(truth.items, key=lambda t: abs(t.centre_px - it.centre_px).sum())
             print(f"  #{k} {t.kind:8s} measured {it.length_cm:4.1f} x {it.width_cm:4.1f} cm {it.grade.label:9s}"
                   f" | true {t.length_mm / 10:4.1f} x {t.width_mm / 10:4.1f} cm {t.grade}")
+
+    for name, produce in REAL:
+        res = load(folder / name, produce)
+        cv2.imwrite(str(OUT / name), three_step_grid(res), JPEG)
+        c = res.calibration
+        print(f"{name}  (camera {c.camera_height_mm / 10:.0f} cm above the table, focal length: {c.focal_source})")
+        for k, it in enumerate(res.measured, 1):
+            print(f"  #{k} measured {it.length_cm:4.1f} x {it.width_cm:4.1f} cm {it.grade.label}")
 
     # every stage of the pipeline, on the tilted photo
     cfg = Config()

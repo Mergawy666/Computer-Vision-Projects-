@@ -24,7 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-o", "--output", default="output",
                    help="output folder (or a single image path for one input). Default: output/")
     p.add_argument("--method", choices=METHODS, default="auto",
-                   help="corner detection: auto = contour and Hough propose, best score wins (default)")
+                   help="corner detection: auto = contour and Hough propose, best score wins; "
+                        "strip = paper region, for tags cut off by the frame (auto falls back to it)")
     p.add_argument("--aspect", default=None,
                    help="force output aspect: id | badge | passport | <long/short ratio>")
     p.add_argument("--wb", choices=WB_METHODS, default=None, help="white balance (default: see config.py)")

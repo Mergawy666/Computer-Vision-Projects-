@@ -15,6 +15,8 @@ class Config:
     card_max_area: float = 0.30
     a4_min_area: float = 0.10
     tilted_ratio_tol: float = 0.20    # second look for a card squeezed by a tilted camera (first look: 0.10)
+    card_edge_share: float = 0.40     # innermost edge at least this strong (share of the strongest) is the card's own
+    card_shadow_mm: float = 2.5       # ... looked for up to this far inside, so a thin shadow beside the card is skipped
     use_homography: bool = True       # False = one px/mm value for the whole photo (only right with no tilt)
     # --- produce height correction -----------------------------------------------
     correct_height: bool = True       # the widest part of a fruit is above the table, so it looks bigger than it is
@@ -27,6 +29,8 @@ class Config:
     shadow_min: float = 0.40          # background darkened down to this fraction is treated as shadow
     otsu_min: float = 8.0             # Otsu's threshold (Lab colour distance) is kept inside this range
     otsu_max: float = 16.0
+    edge_fraction: float = 0.40       # the outline is where the distance falls to this fraction of the skin next to it
+    edge_band_mm: float = 4.0         # ... and may move by up to this much (0 = keep Otsu's outline)
     open_mm: float = 4.0              # morphological opening: removes stems, crumbs, shadow fringes
     close_mm: float = 3.0             # morphological closing: fills glare and small gaps
     item_close_mm: float = 10.0       # second closing, done per item: repairs notches without merging neighbours
